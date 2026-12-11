@@ -1,0 +1,40 @@
+{
+  "cms": "joomla",
+  "yootheme": "5.0.58",
+  "notes": "Assumes Joomla at the site root. Placeholder __SEARCH_PATH__ = path of the Smart Search menu item that YOOtheme's search form posts to (e.g. /search). No cache=false image rule for Joomla: the customizer preview loads cache=false images with only the admin session (no site-login cookie), so the rule breaks the preview (tested 2026-12-11).",
+  "custom": [
+    {
+      "ref": "yts_j_private_routes_anon",
+      "min_plan": "free",
+      "description": "YOOtheme: drop anonymous front-end calls to non-public theme routes (com_ajax&p=..., or /component/ajax?p=... with SEF URLs) before PHP boots. A repeated or bracketed p parameter is blocked too. Tested with an admin-only login: customizer load, preview change and article builder save all unaffected (tests/joomla-customizer-probe.mjs)",
+      "expression": "(any(http.request.uri.args[\"option\"][*] == \"com_ajax\") or http.request.uri.path contains \"/component/ajax\") and ((any(len(http.request.uri.args[\"p\"][*])[*] > 0) and (len(http.request.uri.args[\"p\"]) > 1 or (not any(starts_with(http.request.uri.args[\"p\"][*], \"cache\")) and not any(http.request.uri.args[\"p\"][*] == \"theme/newsletter/subscribe\")))) or lower(http.request.uri.query) contains \"p[\" or lower(http.request.uri.query) contains \"p%5b\") and not starts_with(http.request.uri.path, \"/administrator/\") and not http.cookie contains \"joomla_user_state=logged_in\"",
+      "action": "block"
+    }
+  ],
+  "ratelimit": [
+    {
+      "ref": "yts_j_search_rl",
+      "min_plan": "free",
+      "description": "YOOtheme: throttle search and live search on the Smart Search route (uncached, DB-heavy)",
+      "expression": "http.request.uri.path eq \"__SEARCH_PATH__\"",
+      "action": "block",
+      "ratelimit": {
+        "requests_per_period": 40,
+        "period": 10,
+        "mitigation_timeout": 10
+      }
+    },
+    {
+      "ref": "yts_j_newsletter_rl",
+      "min_plan": "pro",
+      "description": "YOOtheme: throttle newsletter subscriptions (public, no captcha)",
+      "expression": "http.request.uri.query contains \"newsletter%2Fsubscribe\" or http.request.uri.query contains \"newsletter/subscribe\"",
+      "action": "block",
+      "ratelimit": {
+        "requests_per_period": 5,
+        "period": 60,
+        "mitigation_timeout": 600
+      }
+    }
+  ]
+}

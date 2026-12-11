@@ -1,0 +1,47 @@
+{
+  "cms": "wordpress",
+  "yootheme": "5.0.58",
+  "notes": "Assumes WordPress at the site root. Placeholders: none.",
+  "custom": [
+    {
+      "ref": "yts_wp_image_nocache_anon",
+      "min_plan": "free",
+      "description": "YOOtheme: block replayed cache=false image URLs (customizer-only) from visitors without a login cookie",
+      "expression": "(http.request.uri.path contains \"/yootheme/cache/\" or http.request.uri.query contains \"yootheme=cache\") and http.request.uri.query contains \"cache=false\" and not http.cookie contains \"wordpress_logged_in_\"",
+      "action": "block"
+    },
+    {
+      "ref": "yts_wp_private_routes_anon",
+      "min_plan": "free",
+      "description": "YOOtheme: drop anonymous calls to non-public theme routes before PHP boots (origin rejects them anyway). A repeated or bracketed yootheme parameter is blocked too: it would slip past the value checks",
+      "expression": "((any(len(http.request.uri.args[\"yootheme\"][*])[*] > 0) and (len(http.request.uri.args[\"yootheme\"]) > 1 or (not any(starts_with(http.request.uri.args[\"yootheme\"][*], \"cache\")) and not any(http.request.uri.args[\"yootheme\"][*] == \"theme/newsletter/subscribe\")))) or lower(http.request.uri.query) contains \"yootheme[\" or lower(http.request.uri.query) contains \"yootheme%5b\") and not http.cookie contains \"wordpress_logged_in_\"",
+      "action": "block"
+    }
+  ],
+  "ratelimit": [
+    {
+      "ref": "yts_wp_newsletter_rl",
+      "min_plan": "pro",
+      "description": "YOOtheme: throttle newsletter subscriptions (public, no captcha)",
+      "expression": "http.request.uri.query contains \"newsletter%2Fsubscribe\" or http.request.uri.query contains \"newsletter/subscribe\"",
+      "action": "block",
+      "ratelimit": {
+        "requests_per_period": 5,
+        "period": 60,
+        "mitigation_timeout": 600
+      }
+    },
+    {
+      "ref": "yts_wp_live_search_rl",
+      "min_plan": "business",
+      "description": "YOOtheme: throttle live search (POST to the home URL on every keystroke, uncached)",
+      "expression": "http.request.method eq \"POST\" and http.request.uri.path eq \"/\"",
+      "action": "block",
+      "ratelimit": {
+        "requests_per_period": 40,
+        "period": 10,
+        "mitigation_timeout": 60
+      }
+    }
+  ]
+}

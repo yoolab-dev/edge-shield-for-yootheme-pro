@@ -1,0 +1,10 @@
+# Secrets are checked before the commit exists. `repo: local` uses the installed gitleaks binary
+# (no unpinned download).
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
