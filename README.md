@@ -43,8 +43,9 @@ Tested 2026-12-11 on Joomla 6.2.2 + YOOtheme 5.0.56 with `tests/joomla-customize
   **without** that rule;
 - `yts_j_private_routes_anon`, enforced, matched nothing while loading the customizer,
   changing the preview, and editing + saving an article with the builder (`SCENARIO=builder`:
-  save returned 200 and the database held the new value). It is on by default. Not tested:
-  the module builder (it uses the same administrator-side routes).
+  save returned 200 and the database held the new value). The module builder passed
+  the same test (`SCENARIO=module`: save via `p=module` returned 200, value persisted). It is on
+  by default.
 
 ## Apply with OpenTofu / Terraform
 
@@ -84,6 +85,8 @@ Customizer probe (needs the local Joomla sandbox on :8090 and Chrome):
 ENFORCE=1 RULES=private PW_MODULES=~/.claude/node_modules node tests/joomla-customizer-probe.mjs
 # builder flow: WRITES to the article in ARTICLE (default 16); use a test article
 SCENARIO=builder ARTICLE=16 ENFORCE=1 RULES=private PW_MODULES=~/.claude/node_modules node tests/joomla-customizer-probe.mjs
+# module builder flow: WRITES to the builder module titled MODULE (published in a position)
+SCENARIO=module MODULE="Edge Shield Probe Module" ENFORCE=1 RULES=private PW_MODULES=~/.claude/node_modules node tests/joomla-customizer-probe.mjs
 ```
 
 Live check against a zone, one CMS at a time (the zone holds one ruleset per phase):

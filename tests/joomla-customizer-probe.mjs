@@ -10,6 +10,8 @@
 //   SCENARIO=customizer  open the customizer, set a resized logo in the preview (not saved)
 //   SCENARIO=builder     open the builder of ARTICLE (default 16), add an Image element with
 //                        an image, click Save Layout. WRITES to that article: use a test article.
+//   SCENARIO=module      same, on the builder module titled MODULE (default "Edge Shield Probe
+//                        Module"; must be published in a position). WRITES to that module.
 //   RULES=private,image  which rules to emulate (default both)
 //   ENFORCE=1  HEADLESS=1  JPASS=<admin password>
 // Usage: PW_MODULES=~/.claude/node_modules node tests/joomla-customizer-probe.mjs [baseUrl] [styleId]
@@ -22,6 +24,7 @@ const enforce = process.env.ENFORCE === '1';
 const scenario = process.env.SCENARIO ?? 'customizer';
 const rules = (process.env.RULES ?? 'private,image').split(',');
 const article = process.env.ARTICLE ?? '16';
+const moduleTitle = process.env.MODULE ?? 'Edge Shield Probe Module';
 
 function match(url, cookie) {
   const u = new URL(url);
@@ -100,10 +103,17 @@ if (scenario === 'customizer') {
   await panel.getByRole('spinbutton', { name: 'Width', exact: true }).first().fill('120');
   await panel.getByRole('spinbutton', { name: 'Width', exact: true }).first().press('Tab');
   await page.waitForTimeout(6000);
-} else if (scenario === 'builder') { try {
-  const site = encodeURIComponent(`/index.php?option=com_content&view=article&id=${article}`);
-  await page.goto(`${customizer}&site=${site}&section=builder`);
-  await page.waitForTimeout(8000);
+} else if (scenario === 'builder' || scenario === 'module') { try {
+  if (scenario === 'builder') {
+    const site = encodeURIComponent(`/index.php?option=com_content&view=article&id=${article}`);
+    await page.goto(`${customizer}&site=${site}&section=builder`);
+    await page.waitForTimeout(8000);
+  } else {
+    await page.goto(`${customizer}&section=joomla-modules`);
+    await page.waitForTimeout(8000);
+    await panelFrame().getByRole('link', { name: moduleTitle, exact: true }).click();
+    await page.waitForTimeout(2500);
+  }
   const panel = panelFrame();
   const newLayout = panel.getByRole('button', { name: 'New Layout' });
   if (await newLayout.isVisible()) {
@@ -123,13 +133,13 @@ if (scenario === 'customizer') {
   await field.fill(next);
   await field.press('Tab');
   await page.waitForTimeout(4000);
-  const save = page.waitForResponse(r => r.request().method() === 'POST' && /p=page/.test(r.url()), { timeout: 15000 }).catch(() => null);
+  const save = page.waitForResponse(r => r.request().method() === 'POST' && /\/administrator\/.*[?&]p=/.test(r.url()), { timeout: 15000 }).catch(() => null);
   await panel.getByRole('button', { name: 'Save Layout' }).click();
   const resp = await save;
   saved = `image=${next} ` + (resp ? `${resp.status()} ${new URL(resp.url()).searchParams.get('p')}` : 'no builder POST seen');
   await page.waitForTimeout(5000);
   } catch (e) {
-    await page.screenshot({ path: '.playwright/builder-error.png' });
+    await page.screenshot({ path: `.playwright/${scenario}-error.png` });
     throw e;
   }
 }
