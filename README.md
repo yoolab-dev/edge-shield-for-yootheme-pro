@@ -104,4 +104,8 @@ a live zone, and a test of each rule on a real YOOtheme site, including the cust
 
 ## License
 
+Independent project, not affiliated with or endorsed by YOOtheme or Cloudflare. YOOtheme
+and YOOtheme Pro are trademarks of YOOtheme GmbH.
+
+
 MIT, see [LICENSE](LICENSE). Security reports: [SECURITY.md](SECURITY.md).
