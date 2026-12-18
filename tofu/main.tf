@@ -10,7 +10,7 @@ terraform {
   required_providers {
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "5.29.0" # exact pin; bump only to releases >= 7 days old
+      version = "5.30.0" # exact pin; bump only to releases >= 7 days old
     }
   }
 }
